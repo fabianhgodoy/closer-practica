@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Closer AI — Asistente de Ventas</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+:root{
+  --bg:#0a0a0f;--surface:#111118;--surface2:#18181f;--border:#2a2a38;
+  --accent:#e8ff47;--accent2:#7b61ff;--accent3:#ff6154;
+  --text:#f0f0f8;--muted:#7070a0;--green:#4fffb0;--cyan:#00e5ff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E")}
+
+/* ── LAYOUT ── */
+.wrap{display:grid;grid-template-columns:280px 1fr 280px;grid-template-rows:58px 1fr;height:100vh;position:relative;z-index:1}
+
+/* ── HEADER ── */
+header{grid-column:1/-1;display:flex;align-items:center;padding:0 16px;gap:10px;
+  border-bottom:1px solid var(--border);background:rgba(8,8,14,.97);backdrop-filter:blur(16px);z-index:100}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--accent);flex-shrink:0;letter-spacing:-.5px}
+.logo em{color:var(--text);font-style:normal}
+
+.pill{display:flex;align-items:center;gap:6px;padding:4px 12px;border-radius:100px;
+  border:1px solid var(--border);font-size:11px;color:var(--muted);transition:all .3s;flex-shrink:0}
+.pill.listen{border-color:var(--accent3);color:var(--accent3);background:rgba(255,97,84,.08)}
+.pill.listen .dot{background:var(--accent3);animation:blink 1s infinite}
+.pill.pmode{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,255,.08)}
+.pill.pmode .dot{background:var(--cyan);animation:blink 1s infinite}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(1.6)}}
+
+.badge{padding:4px 11px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);
+  font-size:10px;color:var(--accent);font-family:'Syne',sans-serif;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+
+.hright{margin-left:auto;display:flex;gap:7px;align-items:center}
+.hdemos{display:flex;gap:5px;align-items:center}
+
+/* ── BUTTONS ── */
+.btn{padding:7px 15px;border-radius:8px;border:none;cursor:pointer;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:12px;
+  transition:all .18s;white-space:nowrap;letter-spacing:.2px}
+.btn:hover{opacity:.84;transform:translateY(-1px)}
+.btn-y{background:var(--accent);color:#000}
+.btn-r{background:var(--accent3);color:#fff}
+.btn-c{background:var(--cyan);color:#000}
+.btn-o{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-o:hover{border-color:var(--accent);color:var(--accent)}
+.btn.blinkR{animation:glowR 1.4s infinite}
+.btn.blinkC{animation:glowC 1.4s infinite}
+@keyframes glowR{0%,100%{box-shadow:0 0 0 0 rgba(255,97,84,0)}50%{box-shadow:0 0 18px 4px rgba(255,97,84,.4)}}
+@keyframes glowC{0%,100%{box-shadow:0 0 0 0 rgba(0,229,255,0)}50%{box-shadow:0 0 18px 4px rgba(0,229,255,.4)}}
+
+.dbtn{padding:4px 9px;border-radius:5px;border:1px solid var(--border);background:var(--surface2);
+  color:var(--muted);font-family:'DM Mono',monospace;font-size:10px;cursor:pointer;
+  transition:all .18s;white-space:nowrap}
+.dbtn:hover{color:var(--text);border-color:var(--accent2)}
+
+/* ── LEFT ── */
+.left{background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:18px;
+  display:flex;flex-direction:column;gap:5px}
+.sec{font-family:'Syne',sans-serif;font-weight:700;font-size:10px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--muted);padding:4px 0 10px;border-bottom:1px solid var(--border);margin-bottom:4px}
+.phase{padding:9px 13px;border-radius:8px;border:1px solid transparent;cursor:pointer;
+  transition:all .18s;position:relative}
+.phase:hover{background:var(--surface2);border-color:var(--border)}
+.phase.on{background:rgba(232,255,71,.06);border-color:var(--accent)}
+.phase.on::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:60%;background:var(--accent);border-radius:0 3px 3px 0}
+.pnum{font-size:10px;color:var(--muted);margin-bottom:2px}
+.pname{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;color:var(--text)}
+.phase.on .pname{color:var(--accent)}
+
+/* ── CENTER ── */
+.mid{display:flex;flex-direction:column;overflow:hidden}
+.chat{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:11px}
+
+.msg{padding:11px 15px;border-radius:10px;max-width:88%;font-size:13px;line-height:1.65;
+  animation:pop .3s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.prospect{background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px 10px 10px 2px;align-self:flex-start}
+.msg.prospect.ai{border-color:rgba(0,229,255,.35);background:rgba(0,229,255,.06)}
+.msg.closer{background:rgba(123,97,255,.12);border:1px solid rgba(123,97,255,.3);
+  border-radius:10px 10px 2px 10px;align-self:flex-end}
+.mlbl{font-size:10px;font-weight:500;letter-spacing:1px;text-transform:uppercase;
+  margin-bottom:5px;color:var(--muted)}
+.msg.closer .mlbl{color:var(--accent2)}
+.msg.prospect.ai .mlbl{color:var(--cyan)}
+
+.obja{background:rgba(255,97,84,.1);border:1px solid rgba(255,97,84,.55);border-radius:10px;
+  padding:13px 15px;animation:pop .3s ease,flash 1.5s ease 3}
+@keyframes flash{0%,100%{border-color:rgba(255,97,84,.4)}50%{border-color:rgba(255,97,84,1)}}
+.objlbl{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--accent3);font-weight:700;margin-bottom:4px}
+.objtxt{font-size:12px;color:#ffd0cc;line-height:1.5}
+
+.thinking{display:flex;align-items:center;gap:9px;padding:9px 15px;
+  background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.2);
+  border-radius:10px;font-size:12px;color:var(--cyan);align-self:flex-start;animation:pop .3s ease}
+.dots span{display:inline-block;width:5px;height:5px;border-radius:50%;
+  background:var(--cyan);animation:bounce .8s infinite;margin:0 2px}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+/* ── INPUT BAR ── */
+.inputbar{border-top:1px solid rgba(0,229,255,.2);background:rgba(0,229,255,.03);
+  padding:12px 16px;display:none;flex-direction:column;gap:7px}
+.inputbar.vis{display:flex}
+.ibhint{font-size:11px;color:var(--cyan)}
+.ibhint span{color:var(--muted);font-size:10px}
+.ibrow{display:flex;gap:8px;align-items:center}
+.ibtxt{flex:1;background:var(--surface2);border:1px solid rgba(0,229,255,.3);
+  border-radius:8px;padding:10px 14px;color:var(--text);
+  font-family:'DM Mono',monospace;font-size:13px;outline:none;transition:border-color .2s}
+.ibtxt:focus{border-color:var(--cyan)}
+.ibtxt::placeholder{color:var(--muted)}
+.micbtn{width:42px;height:42px;border-radius:50%;border:2px solid var(--cyan);
+  background:rgba(0,229,255,.1);cursor:pointer;font-size:18px;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.micbtn:hover{background:rgba(0,229,255,.2)}
+.micbtn.recording{background:var(--accent3);border-color:var(--accent3);animation:glowR 1s infinite}
+.bars{display:flex;align-items:center;gap:3px;height:20px;opacity:0;transition:opacity .3s}
+.bars.on{opacity:1}
+.bar{width:3px;background:var(--cyan);border-radius:3px;animation:wave .7s ease infinite}
+.bar:nth-child(1){height:6px}.bar:nth-child(2){height:12px;animation-delay:.1s}
+.bar:nth-child(3){height:20px;animation-delay:.2s}.bar:nth-child(4){height:12px;animation-delay:.1s}
+.bar:nth-child(5){height:6px}
+@keyframes wave{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+
+/* ── SUGGESTIONS ── */
+.sug{border-top:1px solid var(--border);background:var(--surface);
+  padding:13px 16px;min-height:130px;max-height:195px;overflow-y:auto}
+.sughead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sugico{width:23px;height:23px;border-radius:6px;background:rgba(232,255,71,.1);
+  border:1px solid rgba(232,255,71,.3);display:flex;align-items:center;justify-content:center;font-size:12px}
+.sugtit{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;color:var(--accent)}
+.qlist{display:flex;flex-direction:column;gap:5px}
+.qchip{padding:8px 13px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);
+  font-size:12px;line-height:1.5;cursor:pointer;transition:all .15s;
+  display:flex;align-items:flex-start;gap:8px;color:var(--text);font-family:'DM Mono',monospace}
+.qchip::before{content:'→';color:var(--accent);flex-shrink:0}
+.qchip:hover{background:rgba(232,255,71,.06);border-color:rgba(232,255,71,.4);transform:translateX(3px)}
+.qchip.oq::before{content:'⚡';color:var(--accent3)}
+.qchip.oq{background:rgba(255,97,84,.05);border-color:rgba(255,97,84,.2)}
+.qchip.oq:hover{background:rgba(255,97,84,.1);border-color:rgba(255,97,84,.5)}
+
+/* ── RIGHT ── */
+.right{background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:9px}
+
+.pcard{background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.25);border-radius:11px;padding:13px;display:none;flex-direction:column;gap:7px}
+.pcard.vis{display:flex}
+.pctit{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--cyan)}
+.pcname{font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:var(--text)}
+.pcdtl{font-size:11px;color:#a0a0c0;line-height:1.7}
+.pcbadge{display:inline-block;padding:2px 8px;border-radius:100px;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.3);font-size:10px;color:var(--cyan);font-weight:600;margin-right:3px;margin-bottom:3px}
+
+.scores{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:13px;display:none}
+.scores.vis{display:block}
+.stit{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.srow{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:11px}
+.slbl{color:#b0b0d0;width:110px;flex-shrink:0}
+.strack{flex:1;height:4px;background:var(--border);border-radius:100px;overflow:hidden}
+.sfill{height:100%;background:var(--accent);border-radius:100px;transition:width 1.2s ease}
+.sval{width:32px;text-align:right;color:var(--accent);font-weight:700;font-size:11px}
+
+.ocard{border-radius:10px;border:1px solid var(--border);overflow:hidden}
+.ochead{padding:10px 13px;background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--text);gap:8px;user-select:none}
+.ochead:hover{background:rgba(255,255,255,.04)}
+.otag{font-size:9px;padding:2px 7px;border-radius:4px;background:rgba(255,97,84,.15);color:var(--accent3);flex-shrink:0}
+.ocbody{padding:0 13px;max-height:0;overflow:hidden;transition:max-height .3s,padding .3s}
+.ocard.open .ocbody{padding:11px;max-height:500px}
+.ores{font-size:11px;line-height:1.7;color:#c8c8e8;border-left:2px solid var(--accent2);padding-left:9px;margin-bottom:7px;cursor:pointer;transition:all .15s}
+.ores:hover{color:var(--text);border-color:var(--accent)}
+.ores:last-child{margin-bottom:0}
+.chev{transition:transform .3s;font-size:11px;color:var(--muted)}
+.ocard.open .chev{transform:rotate(90deg)}
+
+.tipsbox{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:13px;display:none}
+.tipstit{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.tiprow{font-size:11px;color:#b0b0d0;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);line-height:1.5}
+.tiprow:last-child{border-bottom:none}
+.tiprow strong{color:var(--accent)}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(10px);
+  z-index:500;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;
+  width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;
+  transform:scale(.94);transition:transform .3s}
+.overlay.open .modal{transform:scale(1)}
+.mtit{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--text);margin-bottom:5px}
+.msub{font-size:11px;color:var(--muted);margin-bottom:22px;line-height:1.65}
+.fg{margin-bottom:18px}
+.fl{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:9px;display:block}
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.obtn{padding:9px 13px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);
+  color:var(--text);font-family:'DM Mono',monospace;font-size:11px;cursor:pointer;transition:all .15s;text-align:left}
+.obtn:hover{border-color:var(--accent2);color:var(--accent2)}
+.obtn.on{border-color:var(--cyan);background:rgba(0,229,255,.08);color:var(--cyan)}
+.drow{display:flex;gap:7px}
+.dbn{flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);
+  color:var(--muted);font-family:'Syne',sans-serif;font-size:11px;font-weight:700;cursor:pointer;text-align:center;transition:all .15s}
+.dbn.easy.on{background:rgba(79,255,176,.1);color:var(--green);border-color:var(--green)}
+.dbn.med.on{background:rgba(232,255,71,.1);color:var(--accent);border-color:var(--accent)}
+.dbn.hard.on{background:rgba(255,97,84,.1);color:var(--accent3);border-color:var(--accent3)}
+.vrow{display:flex;gap:7px;flex-wrap:wrap}
+.vch{padding:7px 13px;border-radius:100px;border:1px solid var(--border);background:var(--surface2);
+  color:var(--muted);font-size:11px;cursor:pointer;transition:all .15s}
+.vch.on{background:rgba(0,229,255,.1);border-color:var(--cyan);color:var(--cyan)}
+.mfoot{display:flex;gap:9px;justify-content:flex-end;margin-top:24px}
+
+/* ── MISC ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:13px;color:var(--muted);text-align:center;padding:40px}
+.eico{width:58px;height:58px;border-radius:13px;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--surface2)}
+.etit{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text)}
+.esub{font-size:11px;line-height:1.9;max-width:280px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(60px);
+  background:var(--accent);color:#000;padding:8px 16px;border-radius:100px;
+  font-family:'Syne',sans-serif;font-size:12px;font-weight:700;
+  transition:transform .3s;z-index:999;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- MODAL -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="mtit">🎭 Modo Práctica</div>
+    <div class="msub">La IA simula un prospecto real con voz. Cada sesión genera un perfil distinto. Podés hablar con el micrófono o escribir tus respuestas.</div>
+    <div class="fg">
+      <label class="fl">¿Qué vendés?</label>
+      <div class="ogrid">
+        <button class="obtn on" data-val="Marketing Digital" onclick="pick(this,'prod')">📱 Marketing Digital</button>
+        <button class="obtn" data-val="Coaching / Mentorías" onclick="pick(this,'prod')">🧠 Coaching / Mentorías</button>
+        <button class="obtn" data-val="Software / SaaS" onclick="pick(this,'prod')">💻 Software / SaaS</button>
+        <button class="obtn" data-val="Consultoría" onclick="pick(this,'prod')">📊 Consultoría</button>
+        <button class="obtn" data-val="E-commerce" onclick="pick(this,'prod')">🛒 E-commerce</button>
+        <button class="obtn" data-val="Otro" onclick="pick(this,'prod')">✏️ Otro</button>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">Dificultad del prospecto</label>
+      <div class="drow">
+        <button class="dbn easy" data-val="easy" onclick="pickD(this)">🟢 Fácil<br><small style="font-weight:400;font-size:10px">Abierto, receptivo</small></button>
+        <button class="dbn med on" data-val="med" onclick="pickD(this)">🟡 Medio<br><small style="font-weight:400;font-size:10px">Algunas objeciones</small></button>
+        <button class="dbn hard" data-val="hard" onclick="pickD(this)">🔴 Difícil<br><small style="font-weight:400;font-size:10px">Escéptico, resistente</small></button>
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">Variante del español (voz)</label>
+      <div class="vrow">
+        <button class="vch on" data-val="es-AR" onclick="pickL(this)">🇦🇷 Argentina</button>
+        <button class="vch" data-val="es-ES" onclick="pickL(this)">🇪🇸 España</button>
+        <button class="vch" data-val="es-MX" onclick="pickL(this)">🇲🇽 México</button>
+        <button class="vch" data-val="es-US" onclick="pickL(this)">🌎 Neutro</button>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-o" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-c" onclick="startPractice()">🚀 Iniciar Práctica</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="wrap">
+
+  <header>
+    <div class="logo">CLOSER<em>AI</em></div>
+    <div class="pill" id="pill"><div class="dot"></div><span id="pillTxt">Listo</span></div>
+    <div class="badge" id="phaseBadge">SALUDO</div>
+    <div class="hdemos" id="demos">
+      <span style="font-size:10px;color:var(--muted)">Demo:</span>
+      <button class="dbtn" onclick="demo('precio')">💬 Precio?</button>
+      <button class="dbtn" onclick="demo('tiempo')">💬 Sin tiempo</button>
+      <button class="dbtn" onclick="demo('dinero')">💬 Sin dinero</button>
+      <button class="dbtn" onclick="demo('pensar')">💬 Voy a pensar</button>
+      <button class="dbtn" onclick="demo('pareja')">💬 Con mi pareja</button>
+    </div>
+    <div class="hright">
+      <button class="btn btn-o" id="pracBtn" onclick="openModal()">🎭 Practicar con IA</button>
+      <button class="btn btn-y" id="micBtn" onclick="toggleListen()">🎤 Escuchar llamada</button>
+      <button class="btn btn-r" id="stopBtn" style="display:none" onclick="endPractice()">⏹ Terminar práctica</button>
+    </div>
+  </header>
+
+  <!-- LEFT -->
+  <div class="left">
+    <div class="sec">Fases de la llamada</div>
+    <div class="phase on" id="ph0" onclick="goPhase(0)"><div class="pnum">01</div><div class="pname">Saludo & Rapport</div></div>
+    <div class="phase" id="ph1" onclick="goPhase(1)"><div class="pnum">02</div><div class="pname">Objetivo de la llamada</div></div>
+    <div class="phase" id="ph2" onclick="goPhase(2)"><div class="pnum">03</div><div class="pname">Motivo real</div></div>
+    <div class="phase" id="ph3" onclick="goPhase(3)"><div class="pnum">04</div><div class="pname">Situación actual</div></div>
+    <div class="phase" id="ph4" onclick="goPhase(4)"><div class="pnum">05</div><div class="pname">Solución actual</div></div>
+    <div class="phase" id="ph5" onclick="goPhase(5)"><div class="pnum">06</div><div class="pname">Dolor & Problemas</div></div>
+    <div class="phase" id="ph6" onclick="goPhase(6)"><div class="pnum">07</div><div class="pname">Fricciones & Bloqueos</div></div>
+    <div class="phase" id="ph7" onclick="goPhase(7)"><div class="pnum">08</div><div class="pname">Consecuencias</div></div>
+    <div class="phase" id="ph8" onclick="goPhase(8)"><div class="pnum">09</div><div class="pname">Situación deseada</div></div>
+    <div class="phase" id="ph9" onclick="goPhase(9)"><div class="pnum">10</div><div class="pname">Urgencia & Cierre</div></div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="mid">
+    <div class="chat" id="chat">
+      <div class="empty" id="empty">
+        <div class="eico">🎙️</div>
+        <div class="etit">Elegí cómo empezar</div>
+        <div class="esub">
+          <strong style="color:var(--accent)">🎤 Escuchar llamada</strong><br>
+          Detecta objeciones en tiempo real<br><br>
+          <strong style="color:var(--cyan)">🎭 Practicar con IA</strong><br>
+          La IA es tu prospecto y responde con voz.<br>
+          Hablás por micrófono o escribís.
+        </div>
+      </div>
+    </div>
+
+    <!-- PRACTICE INPUT BAR -->
+    <div class="inputbar" id="inputbar">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span class="ibhint" id="hint">Presentate y hacé rapport...</span>
+        <span style="font-size:10px;color:var(--muted)">🎙 mic · Enter para enviar</span>
+      </div>
+      <div class="ibrow">
+        <div class="bars" id="bars">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          <div class="bar"></div><div class="bar"></div>
+        </div>
+        <input class="ibtxt" id="txtIn" placeholder="Escribí lo que dirías... o usá el micrófono →"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();sendTxt()}" />
+        <button class="micbtn" id="micRec" onclick="toggleRec()" title="Mantené para hablar">🎙</button>
+        <button class="btn btn-c" onclick="sendTxt()" style="flex-shrink:0">➤</button>
+      </div>
+    </div>
+
+    <!-- SUGGESTIONS -->
+    <div class="sug">
+      <div class="sughead">
+        <div class="sugico">💡</div>
+        <div class="sugtit" id="sugTit">Preguntas sugeridas</div>
+      </div>
+      <div class="qlist" id="qlist"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="sec">Prospecto & Objeciones</div>
+
+    <div class="pcard" id="pcard">
+      <div class="pctit">🎭 Prospecto simulado</div>
+      <div class="pcname" id="pcname">—</div>
+      <div class="pcdtl" id="pcdtl">—</div>
+      <div id="pcbadges"></div>
+    </div>
+
+    <div class="scores" id="scores">
+      <div class="stit">📊 Desempeño en tiempo real</div>
+      <div class="srow"><span class="slbl">Rapport</span><div class="strack"><div class="sfill" id="sf1" style="width:0%"></div></div><span class="sval" id="sv1">—</span></div>
+      <div class="srow"><span class="slbl">Descubrimiento</span><div class="strack"><div class="sfill" id="sf2" style="width:0%"></div></div><span class="sval" id="sv2">—</span></div>
+      <div class="srow"><span class="slbl">Objeciones</span><div class="strack"><div class="sfill" id="sf3" style="width:0%"></div></div><span class="sval" id="sv3">—</span></div>
+      <div class="srow"><span class="slbl">Cierre</span><div class="strack"><div class="sfill" id="sf4" style="width:0%"></div></div><span class="sval" id="sv4">—</span></div>
+    </div>
+
+    <div class="tipsbox" id="tipsbox">
+      <div class="tipstit">💡 Guía rápida</div>
+      <div id="tipslist"></div>
+    </div>
+
+    <!-- OBJECTION CARDS -->
+    <div class="ocard" id="oc-precio">
+      <div class="ochead" onclick="togO('oc-precio')"><span>Precio / Caro</span><span class="otag">PRECIO</span><span class="chev">›</span></div>
+      <div class="ocbody">
+        <div class="ores" onclick="cp(this)">"Entiendo. ¿Si el precio estuviera bien, esto sería lo que buscás?"</div>
+        <div class="ores" onclick="cp(this)">"El precio depende de lo que necesitás. ¿Puedo hacerte unas preguntas primero?"</div>
+        <div class="ores" onclick="cp(this)">"Esperemos al final para darte el número correcto."</div>
+      </div>
+    </div>
+    <div class="ocard" id="oc-tiempo">
+      <div class="ochead" onclick="togO('oc-tiempo')"><span>No tengo tiempo</span><span class="otag">TIEMPO</span><span class="chev">›</span></div>
+      <div class="ocbody">
+        <div class="ores" onclick="cp(this)">"Justamente por eso estás acá. ¿En qué cosas se te va más tiempo del que debería?"</div>
+        <div class="ores" onclick="cp(this)">"¿Qué tareas te están sacando foco de lo importante?"</div>
+        <div class="ores" onclick="cp(this)">"¿Qué terminás haciendo vos que idealmente no deberías?"</div>
+      </div>
+    </div>
+    <div class="ocard" id="oc-dinero">
+      <div class="ochead" onclick="togO('oc-dinero')"><span>No tengo el dinero</span><span class="otag">DINERO</span><span class="chev">›</span></div>
+      <div class="ocbody">
+        <div class="ores" onclick="cp(this)">"Si el dinero no fuera un problema, ¿sentís que esto es la solución?"</div>
+        <div class="ores" onclick="cp(this)">"¿Preferís el dolor de esta inversión ahora o seguir igual en un año?"</div>
+        <div class="ores" onclick="cp(this)">"El tema no es si querés, sino cómo hacerlo posible. ¿Qué opciones tenés?"</div>
+      </div>
+    </div>
+    <div class="ocard" id="oc-pensar">
+      <div class="ochead" onclick="togO('oc-pensar')"><span>Lo tengo que pensar</span><span class="otag">DUDAS</span><span class="chev">›</span></div>
+      <div class="ocbody">
+        <div class="ores" onclick="cp(this)">"Ayúdame a entender: ¿qué es específicamente lo que necesitás pensar?"</div>
+        <div class="ores" onclick="cp(this)">"¿Es el dinero, el tiempo, o algo que no quedó claro?"</div>
+        <div class="ores" onclick="cp(this)">"¿Qué necesitarías ver para empezar a trabajar juntos hoy?"</div>
+      </div>
+    </div>
+    <div class="ocard" id="oc-pareja">
+      <div class="ochead" onclick="togO('oc-pareja')"><span>Lo hablo con mi pareja</span><span class="otag">DECISOR</span><span class="chev">›</span></div>
+      <div class="ocbody">
+        <div class="ores" onclick="cp(this)">"¿Hay alguien más que deba estar en la decisión?"</div>
+        <div class="ores" onclick="cp(this)">"¿Qué necesitaría saber esa persona? Así te ayudo a prepararlo."</div>
+        <div class="ores" onclick="cp(this)">"¿Podemos agendar una llamada con los dos?"</div>
+      </div>
+    </div>
+    <div class="ocard" id="oc-noconvence">
+      <div class="ochead" onclick="togO('oc-noconvence')"><span>Ya probé / No me convence</span><span class="otag">DESCONF.</span><span class="chev">›</span></div>
+      <div class="ocbody">
+        <div class="ores" onclick="cp(this)">"¿Ya intentaste algo parecido? ¿Qué fue lo que no funcionó?"</div>
+        <div class="ores" onclick="cp(this)">"¿Qué le faltó a las otras opciones?"</div>
+        <div class="ores" onclick="cp(this)">"¿Qué sería necesario para que te sintieras seguro?"</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">✓ Copiado</div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════
+const PHASES=[
+  {name:"SALUDO",q:["Hola, soy [Tu nombre] de [Empresa]. ¿Con quién tengo el gusto?","¿Cómo estás? ¿Desde dónde me estás llamando?","La llamada queda grabada para control de calidad. ¿Está bien?"]},
+  {name:"OBJETIVO",q:["La idea es entender tu situación y ver si te podemos ayudar. Te voy a hacer preguntas y si no somos lo que necesitás, te lo digo con honestidad. ¿Está bien?"]},
+  {name:"MOTIVO",q:["¿Qué fue lo que te hizo decir 'ok, voy a agendar esta llamada hoy'?","¿Hay algo puntual que te motivó a buscar esto ahora?","¿Qué te trajo hasta acá en este momento?"]},
+  {name:"SITUACIÓN",q:["¿Cómo estás manejando ventas / clientes / captación hoy?","¿Cómo es un día normal de trabajo para vos?","¿Cuántas personas tenés en el equipo?"]},
+  {name:"SOLUCIÓN ACTUAL",q:["¿Cómo estás consiguiendo clientes o consultas hoy?","¿Eso lo manejás vos o alguien del equipo?","¿Sentís que te está funcionando como esperabas o se quedó corto?"]},
+  {name:"DOLOR",q:["¿Qué es lo que más te preocupa de cómo está funcionando hoy?","¿Eso cómo te está afectando en la práctica?","¿Qué es lo que más te agota de esta situación?","¿Desde cuándo te viene pasando esto?"]},
+  {name:"BLOQUEOS",q:["¿Qué sentís que hoy te está trabando para mejorar esto?","¿Es más un tema de tiempo, foco o conocimiento?","¿Ya intentaste algo para resolverlo? ¿Qué pasó?"]},
+  {name:"CONSECUENCIAS",q:["Si esto sigue igual de acá a unos meses, ¿cómo te afectaría?","¿Eso te preocupa hoy o lo tenés medio asumido?","Si no cambiás nada, ¿cómo te imaginás en un año?"]},
+  {name:"DESEO",q:["Idealmente, ¿cómo te gustaría que esté funcionando esto?","¿Qué resultado concreto te haría decir 'valió la pena'?","¿Dónde te gustaría poner tu energía si esto funcionara mejor?"]},
+  {name:"URGENCIA",q:["¿Qué tan importante es para vos resolver esto ahora?","¿Hay algo que hoy te esté empujando a tomar una decisión?","¿Cuál es tu criterio para hacer una inversión en tu negocio?"]}
+];
+
+const OKW={
+  precio:['precio','cuánto cuesta','cuanto cuesta','caro','valor','tarifa','costo','cuánto es','cuanto es'],
+  tiempo:['no tengo tiempo','muy ocupado','ocupada','sin tiempo','poco tiempo','apurado'],
+  dinero:['no tengo el dinero','no tengo dinero','plata','presupuesto','no puedo pagarlo','muy caro','no me alcanza'],
+  pensar:['lo tengo que pensar','necesito pensarlo','déjame pensar','voy a pensar','no sé todavía','tengo que evaluar'],
+  pareja:['lo hablo con','consultar con','mi pareja','mi socio','mi marido','mi mujer','lo comento'],
+  noconvence:['no me convence','ya probé','ya probe','no estoy seguro','no funciona','desconfío','tengo dudas']
+};
+
+const ORES={
+  precio:{t:"⚡ OBJECIÓN: Precio",q:["Entiendo. ¿Si el precio estuviera bien, esto sería lo que buscás?","El precio depende de lo que necesitás. ¿Puedo hacerte unas preguntas primero?","Esperemos al final para darte el número correcto."]},
+  tiempo:{t:"⚡ OBJECIÓN: Tiempo",q:["Justamente por eso estás acá. ¿En qué cosas se te va más tiempo del que debería?","¿Qué tareas te están sacando foco de lo importante?","¿Qué terminás haciendo vos que no deberías?"]},
+  dinero:{t:"⚡ OBJECIÓN: Dinero",q:["Si el dinero no fuera un problema, ¿sentís que esto es la solución?","¿Preferís el dolor de esta inversión ahora o seguir igual en un año?","El tema no es si querés, sino cómo hacerlo posible. ¿Qué opciones tenés?"]},
+  pensar:{t:"⚡ OBJECIÓN: Necesita pensarlo",q:["Ayúdame a entender: ¿qué es específicamente lo que necesitás pensar?","¿Es el dinero, el tiempo, o algo que no quedó claro?","¿Qué necesitarías ver para empezar hoy?"]},
+  pareja:{t:"⚡ OBJECIÓN: Consultar con otro",q:["¿Hay alguien más que deba estar en la decisión?","¿Qué necesitaría saber esa persona? Así te ayudo a prepararlo.","¿Podemos agendar una llamada con los dos?"]},
+  noconvence:{t:"⚡ OBJECIÓN: Desconfianza",q:["¿Ya intentaste algo parecido? ¿Qué no funcionó?","¿Qué le faltó a las otras opciones?","¿Qué sería necesario para que te sintieras seguro?"]}
+};
+
+const PROFILES={
+  'Marketing Digital':[
+    {name:'Martín Garmendia',age:34,biz:'Peluquería con 2 sucursales en Buenos Aires',pain:'No sabe cómo conseguir clientes nuevos por internet',objs:['dinero','tiempo'],pers:'directo, algo escéptico con las agencias, habla rápido'},
+    {name:'Valentina Cruz',age:28,biz:'Marca de ropa sustentable, vende por Instagram',pain:'Tiene engagement pero pocas ventas concretas',objs:['pensar','pareja'],pers:'entusiasta pero muy indecisa, pide mucha información antes de decidir'},
+    {name:'Roberto Sánchez',age:46,biz:'Contador independiente con cartera de clientes fija',pain:'Quiere crecer pero no sabe por dónde empezar en digital',objs:['precio','noconvence'],pers:'analítico, frío, muy desconfiado de las agencias de marketing'}
+  ],
+  'Coaching / Mentorías':[
+    {name:'Carolina Méndez',age:31,biz:'Psicóloga que quiere escalar su práctica a online',pain:'Trabaja 1 a 1 y no puede crecer sin trabajar más horas',objs:['tiempo','precio'],pers:'reflexiva, habla de sus emociones, necesita sentir confianza antes de comprar'},
+    {name:'Diego Montoya',age:39,biz:'Emprendedor con varios proyectos que no terminó de levantar',pain:'Le cuesta mantener el foco y ejecutar lo que planifica',objs:['noconvence','pensar'],pers:'frustrado, ya gastó dinero en otros coaches sin resultado, muy escéptico'}
+  ],
+  'Software / SaaS':[
+    {name:'Luciana Torres',age:29,biz:'Gerente de RRHH en empresa de 80 personas',pain:'Onboarding de empleados muy manual y lento',objs:['precio','pareja'],pers:'profesional, necesita justificar el ROI a sus jefes, muy metódica'},
+    {name:'Facundo Ríos',age:42,biz:'Empresa de logística con 20 camiones',pain:'Sin visibilidad en tiempo real de sus operaciones',objs:['tiempo','noconvence'],pers:'muy práctico y directo, quiere ver resultados concretos, no le gusta el tecnicismo'}
+  ],
+  'Consultoría':[
+    {name:'Gabriela Vargas',age:36,biz:'Restaurante con 3 locales que no logra escalar',pain:'Mucho caos operativo, margen muy bajo, sin tiempo para nada',objs:['dinero','pensar'],pers:'agotada y al límite, busca desesperadamente algo que cambie su situación'},
+    {name:'Pablo Herrera',age:51,biz:'Fábrica familiar de segunda generación',pain:'Quiere modernizar pero el equipo resiste el cambio',objs:['tiempo','precio'],pers:'conservador, habla poco, desconfía de consultores jóvenes'}
+  ],
+  'E-commerce':[
+    {name:'Sofía Delgado',age:26,biz:'Vende accesorios handmade por Mercado Libre y redes',pain:'Mucho tiempo en operaciones, poco tiempo para crear',objs:['precio','pensar'],pers:'creativa, odia lo técnico, quiere soluciones simples y rápidas'},
+    {name:'Andrés Molina',age:33,biz:'Tienda de suplementos deportivos con local y web',pain:'Tráfico en la web pero pocas conversiones en ventas',objs:['dinero','noconvence'],pers:'muy competitivo, compara constantemente con la competencia, quiere números'}
+  ],
+  'Otro':[
+    {name:'Jimena Castro',age:32,biz:'Freelancer de diseño gráfico con varios clientes',pain:'Clientes que no pagan a tiempo y dificultad para conseguir proyectos nuevos',objs:['tiempo','pensar'],pers:'creativa pero agotada, necesita sentir que realmente la entienden'},
+    {name:'Marcos Pizarro',age:44,biz:'Médico con consultorio privado',pain:'Quiere más turnos pero no sabe comunicarse online',objs:['precio','pareja'],pers:'formal, habla poco, necesita que le expliques todo de forma muy clara y ordenada'}
+  ]
+};
+
+const FALLBACKS=[
+  ["Hola, sí, ¿quién habla?","Buenas, ¿cómo andás?","Sí, hola, dígame."],
+  ["Sí, la verdad es que tengo algunas dudas sobre cómo mejorar todo esto.","Mirá, la situación no es la ideal pero voy tirando.","Sí, sí, te escucho."],
+  ["La verdad que me viene costando bastante con los clientes nuevos.","Sí, eso me preocupa desde hace un tiempo.","Es un tema que no terminé de resolver todavía."],
+  ["El problema principal es que no tengo el tiempo para ocuparme de todo esto.","Sí, el tema de los clientes es lo que más me frena últimamente.","Mirá, hay varios frentes abiertos y ninguno cierra bien."],
+  ["¿Y cuánto sale todo esto? Porque el presupuesto está bastante ajustado.","Mirá, lo que decís suena interesante pero lo voy a tener que pensar.","No sé, tendría que hablarlo con mi pareja antes de tomar una decisión así."],
+  ["Si me garantizás resultados, podría considerarlo.","Necesito hablarlo con alguien más antes de decidir algo así.","¿Y si empezamos con algo más chico para ver cómo funciona?"]
+];
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let curPhase=0, isListen=false, listenRec=null;
+let pm=false, hist=[], profile=null, turns=0;
+let recActive=false, pmRec=null;
+let sProd='Marketing Digital', sDiff='med', sLang='es-AR';
+
+// ═══════════════════════════════════════════
+// PHASES
+// ═══════════════════════════════════════════
+function goPhase(i){
+  document.querySelectorAll('.phase').forEach(e=>e.classList.remove('on'));
+  document.getElementById('ph'+i).classList.add('on');
+  curPhase=i;
+  document.getElementById('phaseBadge').textContent=PHASES[i].name;
+  showPhaseQ(i);
+}
+function showPhaseQ(i){
+  const g=document.getElementById('qlist');
+  document.getElementById('sugTit').textContent='Preguntas — '+PHASES[i].name;
+  g.innerHTML='';
+  PHASES[i].q.forEach(q=>{
+    const c=el('div','qchip'); c.textContent=q; c.onclick=()=>cp(c); g.appendChild(c);
+  });
+}
+function showObjQ(type){
+  const d=ORES[type]; if(!d) return;
+  const g=document.getElementById('qlist');
+  document.getElementById('sugTit').textContent=d.t;
+  g.innerHTML='';
+  d.q.forEach(q=>{
+    const c=el('div','qchip oq'); c.textContent=q; c.onclick=()=>cp(c); g.appendChild(c);
+  });
+  document.querySelectorAll('.ocard').forEach(c=>c.classList.remove('open'));
+  const card=document.getElementById('oc-'+type);
+  if(card){card.classList.add('open');card.scrollIntoView({behavior:'smooth',block:'nearest'});}
+}
+
+// ═══════════════════════════════════════════
+// CHAT HELPERS
+// ═══════════════════════════════════════════
+function rmEmpty(){const e=document.getElementById('empty');if(e)e.remove();}
+function addMsg(text,type,isAI=false){
+  rmEmpty();
+  const a=document.getElementById('chat');
+  const d=el('div','msg '+type+(isAI?' ai':''));
+  const lbl=type==='prospect'?(isAI?'🤖 PROSPECTO (IA)':'👤 PROSPECTO'):'🎯 VOS';
+  d.innerHTML=`<div class="mlbl">${lbl}</div>${esc(text)}`;
+  a.appendChild(d);a.scrollTop=a.scrollHeight;
+}
+function addObjAlert(type){
+  rmEmpty();
+  const a=document.getElementById('chat');
+  const d=el('div','obja');
+  d.innerHTML=`<div class="objlbl">🚨 OBJECIÓN DETECTADA</div><div class="objtxt">${ORES[type].t}</div>`;
+  a.appendChild(d);a.scrollTop=a.scrollHeight;
+}
+function addThink(){
+  rmEmpty();
+  const a=document.getElementById('chat');
+  const d=el('div','thinking');d.id='thinkEl';
+  const nm=profile?profile.name.split(' ')[0]:'Prospecto';
+  d.innerHTML=`<span>${nm} está pensando...</span><div class="dots"><span></span><span></span><span></span></div>`;
+  a.appendChild(d);a.scrollTop=a.scrollHeight;
+}
+function rmThink(){const e=document.getElementById('thinkEl');if(e)e.remove();}
+
+// ═══════════════════════════════════════════
+// OBJECTION DETECTION
+// ═══════════════════════════════════════════
+function detectObj(text){
+  const low=text.toLowerCase();
+  for(const [t,kws] of Object.entries(OKW)){if(kws.some(kw=>low.includes(kw)))return t;}
+  return null;
+}
+
+// ═══════════════════════════════════════════
+// DEMO (real-call mode)
+// ═══════════════════════════════════════════
+const DEMOS={
+  precio:"¿Cuánto cuesta? ¿Me podés decir el precio ahora?",
+  tiempo:"Me interesa pero no tengo tiempo, estoy muy ocupado.",
+  dinero:"El problema es que no tengo el dinero para esto ahora.",
+  pensar:"Suena bien pero lo tengo que pensar un poco más.",
+  pareja:"Tendría que hablarlo con mi pareja antes de decidir."
+};
+function demo(type){
+  addMsg(DEMOS[type],'prospect');
+  const o=detectObj(DEMOS[type]);
+  if(o){addObjAlert(o);showObjQ(o);}
+}
+
+// ═══════════════════════════════════════════
+// REAL-CALL LISTEN MODE
+// ═══════════════════════════════════════════
+function toggleListen(){
+  if(pm)return;
+  isListen?stopListen():startListen();
+}
+function startListen(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Necesitás Chrome para el reconocimiento de voz.');return;}
+  listenRec=new SR();listenRec.lang='es-AR';listenRec.continuous=true;listenRec.interimResults=false;
+  listenRec.onresult=e=>{
+    const t=e.results[e.results.length-1][0].transcript.trim();
+    if(!t)return;
+    addMsg(t,'prospect');
+    const o=detectObj(t);if(o){addObjAlert(o);showObjQ(o);}
+  };
+  listenRec.onerror=e=>{if(e.error!=='no-speech')console.error(e.error);};
+  listenRec.onend=()=>{if(isListen)listenRec.start();};
+  listenRec.start();isListen=true;
+  document.getElementById('micBtn').className='btn btn-r blinkR';
+  document.getElementById('micBtn').textContent='🔴 Detener escucha';
+  setPill('listen','Escuchando...');
+}
+function stopListen(){
+  if(listenRec){listenRec.stop();listenRec=null;}
+  isListen=false;
+  document.getElementById('micBtn').className='btn btn-y';
+  document.getElementById('micBtn').textContent='🎤 Escuchar llamada';
+  setPill('','Listo');
+}
+function setPill(cls,txt){
+  const p=document.getElementById('pill');
+  p.className='pill'+(cls?' '+cls:'');
+  document.getElementById('pillTxt').textContent=txt;
+}
+
+// ═══════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════
+function openModal(){document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+function pick(btn,grp){
+  btn.closest('.ogrid,.drow,.vrow').querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(grp==='prod')sProd=btn.dataset.val;
+}
+function pickD(btn){
+  document.querySelectorAll('.dbn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');sDiff=btn.dataset.val;
+}
+function pickL(btn){
+  document.querySelectorAll('.vch').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');sLang=btn.dataset.val;
+}
+
+// ═══════════════════════════════════════════
+// PRACTICE START / END
+// ═══════════════════════════════════════════
+function startPractice(){
+  closeModal();
+  const pool=PROFILES[sProd]||PROFILES['Otro'];
+  profile=pool[Math.floor(Math.random()*pool.length)];
+  turns=0;hist=[];
+
+  document.getElementById('pcname').textContent=profile.name+', '+profile.age+' años';
+  document.getElementById('pcdtl').innerHTML=
+    `<strong>Negocio:</strong> ${profile.biz}<br><strong>Dolor:</strong> ${profile.pain}<br><strong>Personalidad:</strong> ${profile.pers}`;
+  const bd=document.getElementById('pcbadges');bd.innerHTML='';
+  profile.objs.forEach(o=>{
+    const b=el('span','pcbadge');b.textContent=o.toUpperCase();bd.appendChild(b);
+  });
+  document.getElementById('pcard').classList.add('vis');
+  document.getElementById('scores').classList.add('vis');
+  document.getElementById('tipsbox').style.display='block';
+  document.getElementById('tipslist').innerHTML=`
+    <div class="tiprow"><strong>Comenzá</strong> presentándote y haciendo rapport.</div>
+    <div class="tiprow"><strong>Escuchá</strong> más de lo que hablás (70/30).</div>
+    <div class="tiprow"><strong>No des el precio</strong> hasta el final.</div>
+    <div class="tiprow">Cuando salga una <strong>objeción</strong> — la app te guía.</div>`;
+
+  document.getElementById('chat').innerHTML='';
+  pm=true;
+  document.getElementById('pracBtn').style.display='none';
+  document.getElementById('micBtn').style.display='none';
+  document.getElementById('demos').style.display='none';
+  document.getElementById('stopBtn').style.display='inline-block';
+  document.getElementById('inputbar').classList.add('vis');
+  setPill('pmode','Modo Práctica');
+  goPhase(0);
+  setTimeout(()=>aiResp('<<INICIO. El prospecto acaba de atender el teléfono.>>'),600);
+}
+
+function endPractice(){
+  if(pmRec){try{pmRec.stop()}catch(e){}pmRec=null;}
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  pm=false;recActive=false;
+  document.getElementById('pracBtn').style.display='inline-block';
+  document.getElementById('micBtn').style.display='inline-block';
+  document.getElementById('demos').style.display='flex';
+  document.getElementById('stopBtn').style.display='none';
+  document.getElementById('inputbar').classList.remove('vis');
+  document.getElementById('micRec').className='micbtn';
+  document.getElementById('micRec').textContent='🎙';
+  document.getElementById('bars').classList.remove('on');
+  setPill('','Listo');
+  updScores();
+}
+
+// ═══════════════════════════════════════════
+// TEXT INPUT
+// ═══════════════════════════════════════════
+function sendTxt(){
+  if(!pm)return;
+  const inp=document.getElementById('txtIn');
+  const text=(inp.value||'').trim();
+  if(!text)return;
+  inp.value='';
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  addMsg(text,'closer');
+  aiResp(text);
+}
+
+// ═══════════════════════════════════════════
+// MIC RECORDING (practice mode)
+// ═══════════════════════════════════════════
+function toggleRec(){
+  if(!pm)return;
+  recActive?stopRec():startRec();
+}
+function startRec(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    // fallback — just focus text input
+    document.getElementById('txtIn').focus();
+    return;
+  }
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  recActive=true;
+  document.getElementById('micRec').className='micbtn recording';
+  document.getElementById('micRec').textContent='⏹';
+  document.getElementById('bars').classList.add('on');
+
+  let ft='';
+  pmRec=new SR();pmRec.lang='es-AR';pmRec.continuous=false;pmRec.interimResults=false;
+  pmRec.onresult=ev=>{ft=Array.from(ev.results).map(r=>r[0].transcript).join(' ').trim();};
+  pmRec.onend=()=>{
+    recActive=false;
+    document.getElementById('micRec').className='micbtn';
+    document.getElementById('micRec').textContent='🎙';
+    document.getElementById('bars').classList.remove('on');
+    if(ft&&pm){addMsg(ft,'closer');aiResp(ft);}
+    pmRec=null;
+  };
+  pmRec.onerror=()=>{
+    recActive=false;
+    document.getElementById('micRec').className='micbtn';
+    document.getElementById('micRec').textContent='🎙';
+    document.getElementById('bars').classList.remove('on');
+    pmRec=null;
+  };
+  pmRec.start();
+}
+function stopRec(){if(pmRec){try{pmRec.stop()}catch(e){}}}
+
+// SPACEBAR shortcut
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&pm&&!recActive&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){
+    e.preventDefault();startRec();
+  }
+});
+document.addEventListener('keyup',e=>{
+  if(e.code==='Space'&&pm&&recActive){e.preventDefault();stopRec();}
+});
+
+// ═══════════════════════════════════════════
+// AI PROSPECT
+// ═══════════════════════════════════════════
+async function aiResp(closerMsg){
+  addThink();
+  const diffTxt={
+    easy:'Sos un prospecto amigable y abierto. Respondés con interés genuino. Solo usás 1 objeción leve al final si el closer no preguntó bien.',
+    med:'Sos un prospecto realista. Mostrás algunas dudas naturales. Si el closer escucha bien y hace buenas preguntas, avanzás.',
+    hard:'Sos un prospecto difícil y escéptico. Preguntás el precio temprano, dudás de todo, necesitás que te convenzan muy bien para avanzar.'
+  };
+  const sys=`Sos un prospecto de ventas en una simulación de entrenamiento para closers digitales.
+
+PERFIL:
+- Nombre: ${profile.name}, ${profile.age} años
+- Negocio: ${profile.biz}
+- Dolor principal: ${profile.pain}
+- Personalidad: ${profile.pers}
+- Objeciones que usás en momento natural: ${profile.objs.join(', ')}
+- Servicio que le ofrecen: ${sProd}
+
+COMPORTAMIENTO: ${diffTxt[sDiff]||diffTxt.med}
+
+REGLAS ESTRICTAS:
+- Respondé ÚNICAMENTE como el prospecto. Primera persona. Conversacional y breve.
+- Máximo 2-3 oraciones. Sin monólogos.
+- Usá español rioplatense (vos, estás, tenés, querés).
+- Mostrá emociones reales: dudas, interés, cansancio, escepticismo, según tu personalidad.
+- Si el mensaje empieza con <<INICIO, respondé solo con un saludo muy corto: "Hola, sí" o "Buenas, ¿cómo andás?".
+- Si el closer hace un buen descubrimiento y presenta una solución clara, podés mostrar interés real.
+- NO uses etiquetas ni explicaciones meta. Solo la voz del prospecto hablando.`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:150,
+        system:sys,
+        messages:[...hist,{role:'user',content:closerMsg}]
+      })
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    const txt=data.content?.[0]?.text?.trim()||'Mmm... sí, contame más.';
+    hist.push({role:'user',content:closerMsg});
+    hist.push({role:'assistant',content:txt});
+    rmThink();addMsg(txt,'prospect',true);
+    const o=detectObj(txt);if(o){addObjAlert(o);showObjQ(o);}
+    turns++;updScores();updHint();doSpeak(txt);
+  }catch(err){
+    // fallback local responses
+    const fb=FALLBACKS[Math.min(turns,FALLBACKS.length-1)];
+    const txt=fb[Math.floor(Math.random()*fb.length)];
+    hist.push({role:'user',content:closerMsg});
+    hist.push({role:'assistant',content:txt});
+    rmThink();addMsg(txt,'prospect',true);
+    const o=detectObj(txt);if(o){addObjAlert(o);showObjQ(o);}
+    turns++;updScores();updHint();doSpeak(txt);
+  }
+}
+
+// ═══════════════════════════════════════════
+// TTS
+// ═══════════════════════════════════════════
+function doSpeak(text){
+  if(!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const utt=new SpeechSynthesisUtterance(text);
+  utt.lang=sLang;utt.rate=0.92;utt.pitch=1.0;
+  const voices=speechSynthesis.getVoices();
+  const v=voices.find(v=>v.lang===sLang)||voices.find(v=>v.lang.startsWith('es'));
+  if(v)utt.voice=v;
+  utt.onstart=()=>{
+    document.getElementById('stopBtn').textContent='🔊 Prospecto habla...';
+    document.getElementById('stopBtn').classList.add('blinkC');
+  };
+  utt.onend=utt.onerror=()=>{
+    document.getElementById('stopBtn').textContent='⏹ Terminar práctica';
+    document.getElementById('stopBtn').classList.remove('blinkC');
+  };
+  speechSynthesis.speak(utt);
+}
+
+// ═══════════════════════════════════════════
+// SCORES + HINT
+// ═══════════════════════════════════════════
+function updScores(){
+  const cm=hist.filter(m=>m.role==='user').length;
+  const all=hist.map(m=>m.content).join(' ').toLowerCase();
+  const qw=['qué','cómo','cuándo','desde','por qué','cuánto'];
+  const rapport=Math.min(100,cm>=1?28+cm*9+(all.includes('cómo estás')||all.includes('desde dónde')?18:0):5);
+  const disco=Math.min(100,cm>=2?18+cm*11+qw.filter(w=>all.includes(w)).length*6:5);
+  const objH=Math.min(100,cm>=3?38+Math.min(38,cm*5):18);
+  const close=Math.min(100,cm>=5?12+cm*8:4);
+  [[1,rapport],[2,disco],[3,objH],[4,close]].forEach(([n,v])=>{
+    const val=Math.round(v);
+    document.getElementById('sf'+n).style.width=val+'%';
+    document.getElementById('sv'+n).textContent=val+'%';
+    document.getElementById('sf'+n).style.background=val>=70?'var(--green)':val>=40?'var(--accent)':'var(--accent3)';
+  });
+}
+const HINTS=[
+  'Presentate y hacé rapport primero...',
+  'Preguntá sobre su situación actual...',
+  'Explorá el dolor: ¿qué no está funcionando?',
+  'Ahondá en las consecuencias de no cambiar...',
+  'Preguntá por la situación deseada...',
+  'Chequeá urgencia: ¿por qué ahora?',
+  'Presentá tu solución y empezá a cerrar...'
+];
+function updHint(){
+  const cm=hist.filter(m=>m.role==='user').length;
+  const h=document.getElementById('hint');
+  if(h)h.textContent=HINTS[Math.min(cm,HINTS.length-1)];
+}
+
+// ═══════════════════════════════════════════
+// MISC
+// ═══════════════════════════════════════════
+function togO(id){document.getElementById(id).classList.toggle('open');}
+function cp(el_){
+  const t=(el_.textContent||'').trim();
+  navigator.clipboard.writeText(t).then(()=>{
+    const toast=document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),1500);
+  }).catch(()=>{});
+}
+function el(tag,cls){const e=document.createElement(tag);if(cls)e.className=cls;return e;}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// INIT
+showPhaseQ(0);
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+</script>
+</body>
+</html>
